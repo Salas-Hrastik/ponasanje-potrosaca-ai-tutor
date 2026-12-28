@@ -24,19 +24,22 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.39.0",
+    "@breezystack/lamejs": "^1.2.7",
     "@supabase/ssr": "^0.5.2",
     "@supabase/supabase-js": "^2.45.0",
     "next": "^14.2.15",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-markdown": "^9.0.1",
-    "remark-gfm": "^4.0.1"
+    "remark-gfm": "^4.0.1",
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "@types/node": "^20.16.11",
     "@types/pdf-parse": "^1.1.4",
     "@types/react": "^18.3.11",
     "@types/react-dom": "^18.3.1",
+    "@types/ws": "^8.18.2",
     "eslint": "^8.57.1",
     "eslint-config-next": "^14.2.35",
     "jszip": "^3.10.1",

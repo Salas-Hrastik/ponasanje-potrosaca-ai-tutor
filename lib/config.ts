@@ -56,8 +56,6 @@ export const config = {
   embeddingDim: int('EMBEDDING_DIM', 1536),
 
   asrModel: process.env.ASR_MODEL || 'whisper-1',
-  ttsModel: process.env.TTS_MODEL || 'gpt-4o-mini-tts',
-  ttsVoice: process.env.TTS_VOICE || 'alloy',
 
   /**
    * Govor-na-govor (Realtime). Razgovor ide izravno između preglednika i
