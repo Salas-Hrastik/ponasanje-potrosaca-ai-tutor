@@ -28,7 +28,7 @@ Stack: **Next.js 14 (App Router) + Supabase (Postgres + pgvector) + Claude
 | Hibridni RAG (pgvector + full-text) + rerank manjim modelom | ✅ `lib/retrieval.ts` |
 | Chat u cjelini i opći chat, uz citate i procjenu pokrića | ✅ `/api/chat` |
 | Usmena vježba: pitanje → glas (Whisper) → potvrda transkripta → povratna informacija | ✅ `/usmena-vjezba` |
-| TTS čitanje pitanja i sažetaka naglas | ✅ `/api/govor` |
+| Čitanje pitanja i sažetaka naglas (`gpt-realtime-2.1-mini`) | ✅ `/api/govor` |
 | Kartice za učenje (pojam → definicija) po cjelini | ✅ (čeka odobrenje — vidi niže) |
 | Kviz cjeline + završna provjera znanja | ✅ (čeka pitanja nastavnika — vidi niže) |
 | Praćenje napretka po korisniku | ✅ `napredak` |
