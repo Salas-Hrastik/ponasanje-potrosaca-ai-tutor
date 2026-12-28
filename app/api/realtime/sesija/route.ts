@@ -56,7 +56,7 @@ async function POSTImpl(request: NextRequest) {
             // potreban jer je studentov odgovor podloga za pisanu ocjenu; u
             // razgovoru nema svrhu, pa se ni ne traži.
             ...(nacin === 'ispit'
-              ? { transcription: { model: config.asrModel, language: 'hr' } }
+              ? { transcription: { model: config.asrModel, languages: ['hr'] } }
               : {}),
             turn_detection: { type: 'server_vad', silence_duration_ms: 700 },
           },

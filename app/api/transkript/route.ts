@@ -34,7 +34,7 @@ async function POSTImpl(request: NextRequest) {
   const uzlazna = new FormData();
   uzlazna.append('file', audio, imeDatoteke(audio.type));
   uzlazna.append('model', config.asrModel);
-  uzlazna.append('language', 'hr');
+  uzlazna.append('languages[]', 'hr');
   uzlazna.append('response_format', 'json');
 
   const res = await fetch('https://api.openai.com/v1/audio/transcriptions', {
@@ -56,7 +56,7 @@ async function POSTImpl(request: NextRequest) {
   return NextResponse.json({ tip: 'transkript', transkript });
 }
 
-/** Whisper prepoznaje format po ekstenziji imena datoteke, ne po MIME tipu. */
+/** Model za transkripciju prepoznaje format po ekstenziji imena datoteke, ne po MIME tipu. */
 function imeDatoteke(mime: string): string {
   if (mime.includes('mp4') || mime.includes('m4a')) return 'odgovor.mp4';
   if (mime.includes('mpeg') || mime.includes('mp3')) return 'odgovor.mp3';

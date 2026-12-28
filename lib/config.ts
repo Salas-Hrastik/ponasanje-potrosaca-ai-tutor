@@ -55,16 +55,16 @@ export const config = {
   embeddingModel: process.env.EMBEDDING_MODEL || 'text-embedding-3-small',
   embeddingDim: int('EMBEDDING_DIM', 1536),
 
-  asrModel: process.env.ASR_MODEL || 'whisper-1',
-  ttsModel: process.env.TTS_MODEL || 'gpt-4o-mini-tts',
-  ttsVoice: process.env.TTS_VOICE || 'alloy',
+  asrModel: 'gpt-transcribe',
+  ttsModel: 'gpt-realtime-2.1-mini',
+  ttsVoice: 'marin',
 
   /**
    * Govor-na-govor (Realtime). Razgovor ide izravno između preglednika i
    * OpenAI-ja, pa otpada ciklus snimka → prijepis → odgovor → sinteza.
    */
-  realtimeModel: process.env.REALTIME_MODEL || 'gpt-realtime-2.1',
-  realtimeVoice: process.env.REALTIME_VOICE || 'marin',
+  realtimeModel: (process.env.REALTIME_MODEL === 'gpt-realtime-2.1' || process.env.REALTIME_MODEL === 'gpt-realtime-2.1-mini') ? process.env.REALTIME_MODEL : 'gpt-realtime-2.1',
+  realtimeVoice: 'marin',
   realtimeUkljucen: bool('REALTIME', true),
 
   ragTopK: int('RAG_TOP_K', 10),
