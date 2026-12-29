@@ -23,7 +23,7 @@ export default async function Header() {
             <img src="/baltazar-logo.png" alt="" className="logo-oznaka-slika" />
           </span>
           <span className="logo-tekst">
-            <span className="naslov-app">Baltazarov AI asistent za učenje</span>
+            <span className="naslov-app">Veleučilište Baltazar</span>
           </span>
         </Link>
       </div>

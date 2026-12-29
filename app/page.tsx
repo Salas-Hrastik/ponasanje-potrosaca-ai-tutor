@@ -76,6 +76,7 @@ export default async function NaslovnicaPage() {
           <p className="hero-institucija">
             {config.ustanova} · {config.studij}
           </p>
+          <a href="/manifest-razvoja.html" title="Manifest načela razvoja" style={{display:"inline-block",fontWeight:850,fontSize:"1.05rem",color:"inherit",textDecoration:"underline",textUnderlineOffset:4,marginBottom:10}}>Interaktivna platforma za učenje</a>
           <h1 className="hero-naslov">Ponašanje potrošača u turizmu</h1>
           <p className="hero-podnaslov">
             Od klasičnih čimbenika odlučivanja do interneta i umjetne inteligencije
