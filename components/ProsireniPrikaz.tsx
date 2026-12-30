@@ -22,6 +22,30 @@ import { createPortal } from 'react-dom';
  * iz proširenog prikaza.
  */
 
+let fullscreenAttempted = false;
+let wasPlatformFullscreen = false;
+const fullscreenSessionKey = "platform-fullscreen-opt-out";
+function rememberFullscreenExit() {
+  fullscreenAttempted = true;
+  try { sessionStorage.setItem(fullscreenSessionKey, "1"); } catch {}
+}
+function allowAutomaticFullscreen(event: MouseEvent) {
+  if (fullscreenAttempted || document.fullscreenElement || !document.fullscreenEnabled ||
+      !document.documentElement.requestFullscreen || !event.isTrusted ||
+      event.button !== 0 || event.defaultPrevented || event.ctrlKey || event.metaKey ||
+      event.altKey || event.shiftKey) return false;
+  const target = event.target;
+  if (!(target instanceof Element) || target.closest('button,input,textarea,select,label,[role="dialog"],dialog,.modal,.modal-pozadina,.modal-backdrop,audio,video,iframe,[contenteditable],[role="button"]')) return false;
+  const link = target.closest<HTMLAnchorElement>("a[href]");
+  if (link && (link.hasAttribute("download") || (link.target && link.target !== "_self") ||
+      new URL(link.href, location.href).origin !== location.origin ||
+      /autorska-prava|manifest-razvoja|odjava|login|aktivacija/.test(link.href))) return false;
+  return !!link || !!target.closest("main,header");
+}
+function readFullscreenPreference() {
+  try { if (sessionStorage.getItem(fullscreenSessionKey) === "1") fullscreenAttempted = true; } catch {}
+}
+
 const KLASA = 'prikaz-prosiren';
 
 /** Je li otvoren modal koji već koristi Esc? */
@@ -43,6 +67,7 @@ export default function ProsireniPrikaz() {
   }, [montiran, prosireno]);
 
   const ukljuci = useCallback(async () => {
+    fullscreenAttempted = true;
     setProsireno(true);
     /* Puni zaslon je dodatak, ne uvjet: ako ga preglednik odbije (bez geste
        korisnika, iframe bez dopuštenja), prikaz i dalje zauzme cijeli prozor. */
@@ -54,9 +79,19 @@ export default function ProsireniPrikaz() {
   }, []);
 
   const vrati = useCallback(() => {
+    rememberFullscreenExit();
     setProsireno(false);
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   }, []);
+
+  useEffect(() => {
+    readFullscreenPreference();
+    const autoEnter = (event: MouseEvent) => {
+      if (!prosireno && allowAutomaticFullscreen(event)) void ukljuci();
+    };
+    document.addEventListener("click", autoEnter, true);
+    return () => document.removeEventListener("click", autoEnter, true);
+  }, [prosireno, ukljuci]);
 
   // Esc vraća sve na uobičajeno.
   useEffect(() => {
@@ -74,7 +109,12 @@ export default function ProsireniPrikaz() {
      ali i F11 ili gumb u sučelju) znači isto: vrati sve na uobičajeno. */
   useEffect(() => {
     const naPromjenu = () => {
-      if (!document.fullscreenElement) setProsireno(false);
+      const current = document.fullscreenElement === document.documentElement;
+      if (wasPlatformFullscreen && !current) {
+        rememberFullscreenExit();
+        setProsireno(false);
+      }
+      wasPlatformFullscreen = current;
     };
     document.addEventListener('fullscreenchange', naPromjenu);
     return () => document.removeEventListener('fullscreenchange', naPromjenu);
