@@ -47,7 +47,8 @@ export async function POST(request: Request) {
       );
     }
 
-    const redirect = NextResponse.redirect(new URL(next, request.url), 303);
+    // Nakon aktivacije uvijek otvori naslovnicu.
+    const redirect = NextResponse.redirect(new URL("/", request.url), 303);
     redirect.cookies.set(AIEDUKA_ACCESS_COOKIE, result.accessToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
