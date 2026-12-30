@@ -389,7 +389,7 @@ export default function GlasovniRazgovor({
           </div>
           {izDrugeCjeline.length > 0 && <p className="glasovni-druga-cjelina"><strong>Izvor iz druge cjeline:</strong> {izDrugeCjeline.join('; ')}</p>}
           {nacin === 'ispit' && <div className="glasovni-tijek" ref={tijekRef}>
-            {nacin === 'razgovor' || ocjene.length === 0 ? (
+            {ocjene.length === 0 ? (
               <div className="glasovni-slusanje">
                 <span className="glasovni-slusanje-znak" aria-hidden="true">
                   🎙️
@@ -399,7 +399,7 @@ export default function GlasovniRazgovor({
                     ? 'Mikrofon je utišan — asistent vas trenutačno ne čuje.'
                     : 'Slušam… govorite kad budete spremni.'}
                 </p>
-                {nacin === 'ispit' && !utisan && (
+                {!utisan && (
                   <p className="glasovni-slusanje-uputa">
                     Pisana procjena s idealnim odgovorom pojavit će se ovdje nakon vašeg odgovora.
                   </p>
