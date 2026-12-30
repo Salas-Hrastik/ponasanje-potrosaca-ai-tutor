@@ -48,17 +48,12 @@ async function POSTImpl(request: NextRequest) {
     body: JSON.stringify({
       session: {
         type: 'realtime',
-        model: config.realtimeModel,
+        model: (config.realtimeModel === 'gpt-realtime-2.1-mini' ? 'gpt-realtime-2.1-mini' : 'gpt-realtime-2.1'),
         instructions: buildRealtimeUpute(nacin, pog.broj, pog.naslov),
         audio: {
           input: {
-            // Prijepis se ne prikazuje nigdje na zaslonu. U ispitu je ipak
-            // potreban jer je studentov odgovor podloga za pisanu ocjenu; u
-            // razgovoru nema svrhu, pa se ni ne traži.
-            ...(nacin === 'ispit'
-              ? { transcription: { model: config.asrModel, languages: ['hr'] } }
-              : {}),
-            turn_detection: { type: 'server_vad', silence_duration_ms: 700 },
+            transcription: { model: 'gpt-realtime-whisper', language: 'hr', delay: 'low' },
+            turn_detection: { type: 'server_vad', threshold: 0.56, silence_duration_ms: 900 },
           },
           output: { voice: config.realtimeVoice },
         },
@@ -97,7 +92,7 @@ async function POSTImpl(request: NextRequest) {
   return NextResponse.json(
     {
       kljuc: podaci.value,
-      model: config.realtimeModel,
+      model: (config.realtimeModel === 'gpt-realtime-2.1-mini' ? 'gpt-realtime-2.1-mini' : 'gpt-realtime-2.1'),
       istice: podaci.expires_at,
     },
     { headers: { 'Cache-Control': 'no-store' } },

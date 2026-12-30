@@ -3921,3 +3921,6 @@ code {
   font-weight: 600;
   color: var(--tekst-blijedi);
 }
+
+/* Dvosmjerni prijepis glasovnog razgovora */
+.modal-sadrzaj:has(.glasovni){width:min(1120px,100%);max-height:88dvh}.glasovni-transkript{min-height:180px;max-height:48dvh;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:12px;scrollbar-gutter:stable}.glasovni-replika{max-width:85%;overflow-wrap:anywhere;padding:12px 16px;border-radius:14px;background:#edf5f5;color:#103745;align-self:flex-start}.glasovni-replika.student{align-self:flex-end;background:#dceaf8}.glasovni-replika strong{font-size:.85rem}.glasovni-replika p{margin:4px 0;white-space:pre-wrap;line-height:1.55}.glasovni-druga-cjelina{padding:10px 14px;background:#fff3d4;color:#654700;border-radius:8px}.glasovni-replika small{display:block;color:#9b3838}@media(max-width:680px){.modal-pozadina:has(.glasovni){padding:4px}.modal-sadrzaj:has(.glasovni){max-height:96dvh}.glasovni-replika{max-width:98%}}

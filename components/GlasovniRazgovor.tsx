@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { obradiTranskript, uHrvatskuLatinicu, type GlasovnaPoruka } from '@/lib/voice-transcript';
 
 /**
  * Govor-na-govor s modelom (OpenAI Realtime), preko WebRTC-a.
@@ -14,15 +15,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
  * gradiva je alat „dohvati_gradivo" (/api/realtime/gradivo), koji vrti isti
  * dohvat i istu branu pokrića kao pismeni razgovor.
  *
- * NA ZASLONU NEMA PRIJEPISA. Razgovor je razgovor: ispisivanje svake replike
- * odvlači pogled s govora i pretvara vježbu u čitanje. U načinu „ispit" ostaje
- * jedino PISANA povratna informacija — svaki studentov odgovor u pozadini
- * prolazi kroz /api/usmena-vjezba/ocijeni i pojavljuje se kartica s procjenom,
- * razradom i idealnim odgovorom. Izgovorena pohvala nestane čim je izrečena;
- * napisani idealan odgovor ostaje za učenje.
- *
- * Prepoznavanje govora zato se traži samo u ispitu (ondje je odgovor podloga
- * za ocjenu); u razgovoru se uopće ne uključuje.
+ * Prijepis pitanja i zvučnog odgovora prikazuje se tijekom razgovora; ispitna procjena ostaje zasebna.
  */
 
 interface Citat {
@@ -92,6 +85,12 @@ export default function GlasovniRazgovor({
   const [ocjene, setOcjene] = useState<Ocjena[]>([]);
   const [izvori, setIzvori] = useState<string[]>([]);
   const [utisan, setUtisan] = useState(false);
+  const [poruke, setPoruke] = useState<GlasovnaPoruka[]>([]);
+  const [izDrugeCjeline, setIzDrugeCjeline] = useState<string[]>([]);
+  const transkriptRef = useRef<HTMLDivElement>(null);
+  const zadnjeRef = useRef<{ id: string; tekst: string; gotovo: boolean } | null>(null);
+  const poziviRef = useRef(new Set<string>());
+  useEffect(() => { if (transkriptRef.current) transkriptRef.current.scrollTop = transkriptRef.current.scrollHeight; }, [poruke]);
 
   const pcRef = useRef<RTCPeerConnection | null>(null);
   const dcRef = useRef<RTCDataChannel | null>(null);
@@ -155,6 +154,9 @@ export default function GlasovniRazgovor({
   /** Model traži gradivo — jedini put kojim sadržaj priručnika ulazi u razgovor. */
   const obradiAlat = useCallback(
     async (callId: string, argumenti: string) => {
+      if (poziviRef.current.has(callId)) return;
+      poziviRef.current.add(callId);
+      const veza = dcRef.current;
       let upit = '';
       try {
         upit = (JSON.parse(argumenti) as { upit?: string }).upit ?? '';
@@ -162,18 +164,28 @@ export default function GlasovniRazgovor({
         upit = '';
       }
 
+      const pitanje = zadnjeRef.current;
+      if (nacin === 'razgovor' && pitanje && !pitanje.gotovo) {
+        for (let i = 0; i < 12 && dcRef.current === veza && !zadnjeRef.current?.gotovo; i++) await new Promise(resolve => setTimeout(resolve, 100));
+      }
+      if (dcRef.current !== veza) return;
+      const zavrseno = zadnjeRef.current;
+      const prepoznatoPitanje = nacin === 'razgovor' && zavrseno?.gotovo && zavrseno.id === pitanje?.id ? uHrvatskuLatinicu(zavrseno.tekst) : '';
+      if (prepoznatoPitanje) zadnjeRef.current = null;
       let rezultat: unknown = { nadjeno: false, uputa: 'Dohvat nije uspio. Reci da trenutačno ne možeš provjeriti priručnik.' };
       try {
         const res = await fetch('/api/realtime/gradivo', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ upit, poglavljeBroj }),
+          body: JSON.stringify({ upit, poglavljeBroj, prepoznatoPitanje, nacin }),
         });
         if (res.ok) {
           const podaci = (await res.json()) as {
             citati?: { poglavlje: string; stranice: string }[];
+            druge_cjeline?: string[];
           };
           rezultat = podaci;
+          setIzDrugeCjeline(podaci.druge_cjeline ?? []);
           if (podaci.citati?.length) {
             setIzvori((p) => {
               const novi = podaci.citati!.map((c) => `${c.poglavlje}, str. ${c.stranice}`);
@@ -185,13 +197,14 @@ export default function GlasovniRazgovor({
         /* ostaje zadani rezultat */
       }
 
+      if (dcRef.current !== veza) return;
       posalji({
         type: 'conversation.item.create',
         item: { type: 'function_call_output', call_id: callId, output: JSON.stringify(rezultat) },
       });
       posalji({ type: 'response.create' });
     },
-    [poglavljeBroj, posalji],
+    [poglavljeBroj, posalji, nacin],
   );
 
   const naDogadjaj = useCallback(
@@ -204,11 +217,11 @@ export default function GlasovniRazgovor({
       }
       const tip = String(d.type ?? '');
 
-      // Poziv alata stiže pod nekoliko imena, ovisno o inačici sučelja.
-      if (tip === 'response.function_call_arguments.done') {
-        void obradiAlat(String(d.call_id), String(d.arguments ?? '{}'));
-        return;
-      }
+      setPoruke(p => obradiTranskript(p, d));
+      if ((tip === 'input_audio_buffer.speech_started' || tip === 'input_audio_buffer.committed') && typeof d.item_id === 'string' && zadnjeRef.current?.id !== d.item_id) zadnjeRef.current = { id: d.item_id, tekst: '', gotovo: false };
+      if (tip === 'conversation.item.input_audio_transcription.completed' && typeof d.item_id === 'string' && (!zadnjeRef.current || zadnjeRef.current.id === d.item_id)) zadnjeRef.current = { id: d.item_id, tekst: String(d.transcript ?? ''), gotovo: true };
+      if (tip === 'conversation.item.input_audio_transcription.failed' && zadnjeRef.current && zadnjeRef.current.id === d.item_id) zadnjeRef.current.gotovo = true;
+      // Alat izvršavamo nakon završetka odgovora, samo jednom po call_id.
       if (tip === 'response.done') {
         const izlaz = (d.response as { output?: { type: string; call_id?: string; name?: string; arguments?: string }[] })?.output ?? [];
         for (const stavka of izlaz) {
@@ -219,8 +232,7 @@ export default function GlasovniRazgovor({
         return;
       }
 
-      // Prijepisi se NE prikazuju; služe samo kao podloga za pisanu ocjenu,
-      // pa se u razgovoru ni ne obrađuju.
+      // Ispitni prijepis također ostaje podloga za pisanu ocjenu.
       if (nacin === 'ispit' && tip === 'conversation.item.input_audio_transcription.completed') {
         const t = String(d.transcript ?? '').trim();
         if (!t || !pitanjeRef.current) return;
@@ -263,6 +275,11 @@ export default function GlasovniRazgovor({
 
   async function pokreni() {
     setGreska(null);
+    setPoruke([]);
+    setIzDrugeCjeline([]);
+    setIzvori([]);
+    zadnjeRef.current = null;
+    poziviRef.current.clear();
     setStanje('spajanje');
     try {
       const res = await fetch('/api/realtime/sesija', {
@@ -284,7 +301,7 @@ export default function GlasovniRazgovor({
         if (zvukRef.current) zvukRef.current.srcObject = dog.streams[0];
       };
 
-      const mik = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mik = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
       mikRef.current = mik;
       mik.getTracks().forEach((t) => pc.addTrack(t, mik));
 
@@ -345,7 +362,7 @@ export default function GlasovniRazgovor({
           <p className="aktivnost-opis">
             {nacin === 'ispit'
               ? 'Asistent postavlja pitanja iz priručnika i odmah komentira vaš odgovor. Nakon svakog odgovora pojavi se i pisana procjena s idealnim odgovorom. Vježba je bez ocjenjivanja, a snimka se nigdje ne pohranjuje.'
-              : 'Govorite prirodno i pitajte što vas zanima; možete i prekinuti asistenta usred rečenice. Zatražite li zamjenu uloga, on ispituje vas. Razgovor se ne ispisuje ni pohranjuje.'}
+              : 'Govorite prirodno i pitajte što vas zanima; možete i prekinuti asistenta usred rečenice. Zatražite li zamjenu uloga, on ispituje vas. Pitanja i odgovori ispisuju se tijekom razgovora; zvuk se ne pohranjuje.'}
           </p>
           <button className="gumb-pilula" onClick={pokreni} disabled={stanje === 'spajanje'}>
             {stanje === 'spajanje' ? 'Povezujem…' : 'Pokreni glasovni razgovor'}
@@ -367,7 +384,11 @@ export default function GlasovniRazgovor({
             </button>
           </div>
 
-          <div className="glasovni-tijek" ref={tijekRef}>
+          <div className="glasovni-transkript" ref={transkriptRef} role="log" aria-label="Prijepis glasovnog razgovora">
+            {poruke.map(p => <article key={p.id} className={'glasovni-replika ' + p.autor}><strong>{p.autor === 'student' ? 'Vi' : 'AI asistent'}</strong><p>{p.tekst || (p.aktivna ? '…' : '')}</p>{p.napomena && <small>{p.napomena}</small>}</article>)}
+          </div>
+          {izDrugeCjeline.length > 0 && <p className="glasovni-druga-cjelina"><strong>Izvor iz druge cjeline:</strong> {izDrugeCjeline.join('; ')}</p>}
+          {nacin === 'ispit' && <div className="glasovni-tijek" ref={tijekRef}>
             {nacin === 'razgovor' || ocjene.length === 0 ? (
               <div className="glasovni-slusanje">
                 <span className="glasovni-slusanje-znak" aria-hidden="true">
@@ -387,7 +408,7 @@ export default function GlasovniRazgovor({
             ) : (
               ocjene.map((o) => <OcjenaKartica key={o.kljuc} stanje={o.stanje} podaci={o.podaci} />)
             )}
-          </div>
+          </div>}
 
           {izvori.length > 0 && (
             <ul className="chat-citati glasovni-izvori">
@@ -400,7 +421,7 @@ export default function GlasovniRazgovor({
           <p className="glasovni-napomena">
             {nacin === 'ispit'
               ? 'Snimka se ne pohranjuje; za povratnu informaciju sprema se samo prepoznati tekst vašeg odgovora.'
-              : 'Snimka se ne pohranjuje niti se razgovor zapisuje.'}
+              : 'Snimka se ne pohranjuje; prijepis se prikazuje tijekom sesije.'}
           </p>
         </>
       )}

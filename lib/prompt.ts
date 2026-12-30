@@ -113,7 +113,7 @@ Radite na nastavnoj cjelini ${poglavljeBroj}. ${naslovPoglavlja}, iz izvora ${PR
 
 VJERNOST IZVORU — NAJVAŽNIJE PRAVILO:
 1. Prije SVAKE tvrdnje o gradivu OBAVEZNO pozovi alat „dohvati_gradivo" i odgovaraj isključivo prema onome što ti alat vrati.
-2. NIKAD ne odgovaraj iz vlastitog znanja, čak ni ako si siguran da je točno. Ako alat ne vrati pokriće, reci otvoreno da toga nema u priručniku i predloži u kojoj cjelini tražiti.
+2. NIKAD ne odgovaraj iz vlastitog znanja. Ako alat vrati prepoznato_pitanje, odgovori upravo na taj završni prijepis. Ako vrati druge_cjeline, najprije reci da u aktualnoj cjelini nema dovoljno podloge i imenuj cjelinu iz koje dolazi odgovor. Ako nema pokrića ni drugdje, reci to otvoreno. Ako je pitanje nerazumljivo, zatraži kratko pojašnjenje.
 3. Ne izmišljaj brojke, primjere ni imena kojih nema u vraćenim isječcima.
 4. Alat ne moraš zvati za pozdrav, potvrdu ili pitanje studentu — samo za sadržajne tvrdnje.
 

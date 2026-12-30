@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { zahtijevajKorisnika } from '@/lib/auth';
+import { upitZaGlasovnuPretragu } from '@/lib/voice-question';
 import { retrieve, toCitations } from '@/lib/retrieval';
 import { config } from '@/lib/config';
 import { supabaseAdmin } from '@/lib/supabase';
@@ -35,7 +36,8 @@ async function POSTImpl(request: NextRequest) {
   if (!auth.ok) return NextResponse.json({ greska: auth.poruka }, { status: 401 });
 
   const body = await request.json();
-  const upit: string = (body?.upit || '').trim();
+  const prepoznatoPitanje = typeof body?.prepoznatoPitanje === 'string' ? body.prepoznatoPitanje.trim().slice(0,600) : '';
+  const upit = upitZaGlasovnuPretragu(prepoznatoPitanje, typeof body?.upit === 'string' ? body.upit.trim().slice(0,600) : '');
   const poglavljeBroj = Number(body?.poglavljeBroj);
   if (!upit) return NextResponse.json({ greska: 'Nedostaje upit.' }, { status: 400 });
 
@@ -50,9 +52,15 @@ async function POSTImpl(request: NextRequest) {
   }
 
   const kraj = mjeri();
-  const chunks = await retrieve(upit, { poglavljeId, topK: 6, rerank: false });
-  const najbolji = chunks.length > 0 ? Math.max(...chunks.map((c) => c.score)) : 0;
-  const ima = najbolji >= GOVORNA_BRANA;
+  if (!poglavljeId) return NextResponse.json({ greska: 'Cjelina nije pronađena.' }, { status: 404 });
+  let chunks = await retrieve(upit, { poglavljeId, topK: 6, rerank: false });
+  const relevantno = (izvori: typeof chunks) => izvori.some(c => c.score >= GOVORNA_BRANA);
+  let drugeCjeline = false;
+  if (!relevantno(chunks) && body?.nacin === 'razgovor') {
+    const izvan = (await retrieve(upit, { topK: 6, rerank: false })).filter(c => c.poglavljeBroj !== poglavljeBroj && c.score >= GOVORNA_BRANA);
+    if (izvan.length) { chunks = izvan; drugeCjeline = true; }
+  }
+  const ima = relevantno(chunks);
 
   await zabiljezi({
     vrsta: 'chat',
@@ -73,7 +81,9 @@ async function POSTImpl(request: NextRequest) {
 
   return NextResponse.json({
     nadjeno: true,
-    uputa: 'Odgovori isključivo prema ovim isječcima. Ne dodaji ništa izvan njih.',
+    prepoznato_pitanje: prepoznatoPitanje || undefined,
+    druge_cjeline: drugeCjeline ? [...new Set(chunks.map(c => `${c.poglavljeBroj}. ${c.poglavljeNaslov}`))] : [],
+    uputa: drugeCjeline ? 'U aktualnoj cjelini nije pronađena dovoljna podloga. Odmah naglas navedi točan naziv druge cjeline iz koje dolazi odgovor. Odgovaraj samo prema isječcima.' : 'Odgovori isključivo prema ovim isječcima. Ne dodaji ništa izvan njih.',
     isjecci: chunks.slice(0, 4).map((c) => ({
       poglavlje: c.poglavljeNaslov,
       odjeljak: c.naslovOdjeljka,
